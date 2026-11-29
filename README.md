@@ -187,9 +187,3 @@ LocalMind's [chat diagnostics and model readiness work](https://github.com/Swarn
 Thanks to everyone who reports a bug, tests a build, improves the docs or contributes code. See the [contributors](https://github.com/Swarneil1905/LocalMind/graphs/contributors) and [merged PRs](https://github.com/Swarneil1905/LocalMind/pulls?q=is%3Apr%20is%3Amerged) for the people and changes behind LocalMind.
 
 LocalMind is [MIT licensed](LICENSE). Dependencies and downloaded models retain their own licenses.
-
-<p align="center">
-  <a href="https://star-history.com/#Swarneil1905/LocalMind&Date">
-    <img src="https://api.star-history.com/svg?repos=Swarneil1905/LocalMind&amp;type=Date" alt="Star history chart" width="520">
-  </a>
-</p>
