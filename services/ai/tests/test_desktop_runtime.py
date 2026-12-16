@@ -112,7 +112,7 @@ class DesktopProfileTests(unittest.TestCase):
                 conn = module.get_conn()
                 try:
                     actual = Path(conn.execute("PRAGMA database_list").fetchone()[2])
-                    self.assertEqual(actual, self.root / "profile-b" / filename)
+                    self.assertEqual(actual, (self.root / "profile-b" / filename).resolve())
                 finally:
                     conn.close()
         self.assertEqual(conversations.list_conversations()[0]["id"], first["id"])
