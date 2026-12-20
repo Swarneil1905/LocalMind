@@ -57,6 +57,72 @@ describe("image composer", () => {
     await expect(readImage(new File(["svg"], "bad.svg", { type: "image/svg+xml" }))).rejects.toThrow("PNG");
     await expect(readImage(new File([new Uint8Array(8 * 1024 * 1024 + 1)], "large.png", { type: "image/png" }))).rejects.toThrow("8 MiB");
   });
+  it("uses file-appropriate messages for oversized, empty, failed and cancelled document reads", async () => {
+    const oversizedDoc = new File([new Uint8Array(8 * 1024 * 1024 + 1)], "report.pdf", { type: "application/pdf" });
+    await expect(readImage(oversizedDoc)).rejects.toThrow("Files must be between 1 byte and 8 MiB.");
+
+    const emptyDoc = new File([], "empty.txt", { type: "text/plain" });
+    await expect(readImage(emptyDoc)).rejects.toThrow("Files must be between 1 byte and 8 MiB.");
+
+    const doc = new File(["hello"], "notes.md", { type: "text/markdown" });
+    const OriginalFileReader = globalThis.FileReader;
+    try {
+      class FailingFileReader {
+        onerror: (() => void) | null = null;
+        onabort: (() => void) | null = null;
+        onload: (() => void) | null = null;
+        result: string | null = null;
+        readAsDataURL() { this.onerror?.(); }
+      }
+      vi.stubGlobal("FileReader", FailingFileReader);
+      await expect(readImage(doc)).rejects.toThrow("Couldn't read this file. Choose it again.");
+
+      class AbortingFileReader {
+        onerror: (() => void) | null = null;
+        onabort: (() => void) | null = null;
+        onload: (() => void) | null = null;
+        result: string | null = null;
+        readAsDataURL() { this.onabort?.(); }
+      }
+      vi.stubGlobal("FileReader", AbortingFileReader);
+      await expect(readImage(doc)).rejects.toThrow("File reading was cancelled.");
+
+      class EmptyResultFileReader {
+        onerror: (() => void) | null = null;
+        onabort: (() => void) | null = null;
+        onload: (() => void) | null = null;
+        result: string | null = "data:text/markdown;base64,";
+        readAsDataURL() { this.onload?.(); }
+      }
+      vi.stubGlobal("FileReader", EmptyResultFileReader);
+      await expect(readImage(doc)).rejects.toThrow("Couldn't read this file.");
+    } finally {
+      vi.stubGlobal("FileReader", OriginalFileReader);
+    }
+  });
+  it("explains that images and documents share the four-file limit for a mixed batch", async () => {
+    vi.mocked(invoke).mockImplementation(async (_name, args) => {
+      const request = args as { method: string; body?: { filename?: string } };
+      if (request.method === "POST") {
+        const filename = request.body?.filename ?? "file";
+        return { ...image, id: `id-${filename}`, filename };
+      }
+      return null;
+    });
+    const { result } = renderHook(() => useAttachments("new"));
+    const mixed = [
+      new File(["img1"], "one.png", { type: "image/png" }),
+      new File(["doc1"], "two.pdf", { type: "application/pdf" }),
+      new File(["img2"], "three.jpg", { type: "image/jpeg" }),
+      new File(["doc2"], "four.csv", { type: "text/csv" }),
+      new File(["doc3"], "five.txt", { type: "text/plain" }),
+    ];
+    act(() => result.current.add(mixed));
+    expect(result.current.items).toHaveLength(4);
+    expect(result.current.notice).toMatch(/images and documents/i);
+    expect(result.current.notice).not.toMatch(/four images/i);
+    await waitFor(() => expect(result.current.valid).toBe(true));
+  });
   it("discards an upload that finishes after switching chats", async () => {
     let finish!: (value: unknown) => void;
     vi.mocked(invoke).mockImplementation(async (name, args) => {

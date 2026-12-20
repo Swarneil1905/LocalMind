@@ -27,14 +27,14 @@ export function readImage(file: File): Promise<string> {
   if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) && !/\.(pdf|txt|md|csv)$/i.test(file.name)) {
     return Promise.reject(new Error("Choose a PNG, JPEG, WebP, PDF, TXT, Markdown or CSV file."));
   }
-  if (!file.size || file.size > 8 * 1024 * 1024) return Promise.reject(new Error("Images must be between 1 byte and 8 MiB."));
+  if (!file.size || file.size > 8 * 1024 * 1024) return Promise.reject(new Error("Files must be between 1 byte and 8 MiB."));
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error("Couldn't read this image. Choose it again."));
-    reader.onabort = () => reject(new Error("Image reading was cancelled."));
+    reader.onerror = () => reject(new Error("Couldn't read this file. Choose it again."));
+    reader.onabort = () => reject(new Error("File reading was cancelled."));
     reader.onload = () => {
       const result = typeof reader.result === "string" ? reader.result.split(",")[1] : "";
-      if (result) resolve(result); else reject(new Error("Couldn't read this image."));
+      if (result) resolve(result); else reject(new Error("Couldn't read this file."));
     };
     reader.readAsDataURL(file);
   });

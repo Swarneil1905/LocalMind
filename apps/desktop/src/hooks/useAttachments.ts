@@ -43,7 +43,7 @@ export function useAttachments(scope: string) {
   const add = (files: File[]) => {
     const owner = draft();
     const available = Math.max(0, 4 - owner.items.length);
-    setNotice(files.length > available ? "Attach up to four images per message. Remove one before adding another." : "");
+    setNotice(files.length > available ? "Attach up to four files per message (images and documents share this limit). Remove one before adding another." : "");
     files.slice(0, available).forEach(file => {
       const item: AttachmentDraft = { localId: crypto.randomUUID(), filename: file.name || "Screenshot.png", status: "reading", file, readMode: file.type.startsWith("image/") ? mode : "vision" };
       owner.items.push(item);
