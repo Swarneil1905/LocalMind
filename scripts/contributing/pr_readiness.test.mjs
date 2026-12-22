@@ -1,6 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { checkReadiness, sections, summary } from "./pr_readiness.mjs";
 
 const body = `## What changed and why
@@ -73,4 +77,126 @@ test("CRLF and checked uppercase X are supported", () => {
 test("missing and oversized PR bodies fail clearly", () => {
   for (const text of [null, "x".repeat(65_537)]) assert.ok(checkReadiness(event(text)).errors.length);
   assert.ok(checkReadiness({}).skipped);
+});
+
+const cli = fileURLToPath(new URL("./pr_readiness.mjs", import.meta.url));
+
+function cliFixture(t) {
+  const dir = mkdtempSync(join(tmpdir(), "pr readiness "));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, "pr description.md");
+  const eventPath = join(dir, "event.json");
+  const summaryPath = join(dir, "summary.md");
+  const env = { ...process.env };
+  delete env.GITHUB_EVENT_PATH;
+  delete env.GITHUB_STEP_SUMMARY;
+  function run(args = [], extraEnv = {}) {
+    const result = spawnSync(process.execPath, [cli, ...args], {
+      encoding: "utf8", env: { ...env, ...extraEnv }, timeout: 5000,
+    });
+    assert.ifError(result.error);
+    assert.equal(result.signal, null);
+    return result;
+  }
+  return { file, dir, eventPath, summaryPath, run };
+}
+
+test("local CLI accepts a valid Markdown file with spaces in its path and CRLF", t => {
+  const { file, eventPath, summaryPath, run } = cliFixture(t);
+  writeFileSync(file, body.replaceAll("\n", "\r\n"));
+  const local = run(["--body-file", file]);
+  assert.equal(local.status, 0, local.stdout + local.stderr);
+  assert.match(local.stdout, /Required declarations are present/);
+  // Local mode takes precedence and does not write to a GitHub step summary.
+  const withEnv = run(["--body-file", file], {
+    GITHUB_EVENT_PATH: eventPath, GITHUB_STEP_SUMMARY: summaryPath,
+  });
+  assert.equal(withEnv.status, 0);
+  assert.equal(existsSync(summaryPath), false);
+});
+
+test("local and CI CLI modes report the same declaration errors", t => {
+  const { file, eventPath, summaryPath, run } = cliFixture(t);
+  const invalid = body.replace("Usage: assisted", "Usage:").replace("[x]", "[ ]");
+  writeFileSync(file, invalid);
+  writeFileSync(eventPath, JSON.stringify(event(invalid)));
+  const local = run(["--body-file", file]);
+  const ci = run([], { GITHUB_EVENT_PATH: eventPath, GITHUB_STEP_SUMMARY: summaryPath });
+  assert.equal(local.status, 1);
+  assert.equal(ci.status, 1);
+  const errors = text => text.split("\n").filter(line => line.startsWith("- "));
+  assert.deepEqual(errors(local.stdout), checkReadiness(event(invalid)).errors.map(error => "- " + error));
+  assert.deepEqual(errors(local.stdout), errors(ci.stdout));
+  assert.equal(readFileSync(summaryPath, "utf8"), summary(checkReadiness(event(invalid))));
+  assert.match(local.stdout, /run this command again/);
+});
+
+test("CI CLI still accepts valid events and skips draft PRs", t => {
+  const { eventPath, run } = cliFixture(t);
+  writeFileSync(eventPath, JSON.stringify(event()));
+  const valid = run([], { GITHUB_EVENT_PATH: eventPath });
+  assert.equal(valid.status, 0);
+  assert.match(valid.stdout, /Required declarations are present/);
+  writeFileSync(eventPath, JSON.stringify(event("", { draft: true })));
+  const draft = run([], { GITHUB_EVENT_PATH: eventPath });
+  assert.equal(draft.status, 0);
+  assert.match(draft.stdout, /Draft PR/);
+});
+
+test("local CLI rejects missing files, directories and empty files", t => {
+  const { file, dir, run } = cliFixture(t);
+  for (const path of [file, dir]) {
+    const result = run(["--body-file", path]);
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /readable regular file/);
+  }
+  writeFileSync(file, "");
+  const empty = run(["--body-file", file]);
+  assert.equal(empty.status, 1);
+  assert.match(empty.stdout, /Complete the 'what changed and why'/);
+});
+
+test("local CLI rejects a file without read permission", {
+  skip: process.platform === "win32" || process.getuid?.() === 0,
+}, t => {
+  const { file, run } = cliFixture(t);
+  writeFileSync(file, body);
+  chmodSync(file, 0o000);
+  try {
+    const result = run(["--body-file", file]);
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /readable regular file/);
+  } finally {
+    chmodSync(file, 0o600);
+  }
+});
+
+test("local CLI applies the CI length limit to both ASCII and multibyte Markdown", t => {
+  const { file, run } = cliFixture(t);
+  for (const char of ["x", "あ"]) {
+    const atLimit = body + char.repeat(65_536 - body.length);
+    writeFileSync(file, atLimit);
+    assert.equal(run(["--body-file", file]).status, 0);
+    writeFileSync(file, atLimit + char);
+    const over = run(["--body-file", file]);
+    assert.equal(over.status, 1);
+    assert.match(over.stdout, /65,536 characters/);
+  }
+  writeFileSync(file, "あ".repeat(100_000));
+  const large = run(["--body-file", file]);
+  assert.equal(large.status, 1);
+  assert.match(large.stdout, /65,536 characters/);
+});
+
+test("CLI rejects missing, unknown, duplicate and extra arguments", t => {
+  const { file, run } = cliFixture(t);
+  for (const args of [
+    ["--body-file"], ["--body-file", ""], ["--unknown", file],
+    ["--body-file", "--body-file"], ["--body-file", file, "--body-file", file],
+    ["--body-file", file, "extra"],
+  ]) {
+    const result = run(args);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Usage: .*--body-file <path>/);
+  }
 });

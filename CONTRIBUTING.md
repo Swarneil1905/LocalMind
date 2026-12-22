@@ -157,6 +157,14 @@ Review feedback is part of the work. Reply with what you changed or why you chos
 
 The [PR description prompt](.github/prompts/pr-description.prompt.md) can help draft a description from your diff and test results. It does not publish anything. Keep the template headings and fill in its disclosure fields; the PR readiness check reports missing answers. Draft PRs can leave them unfinished.
 
+Before opening a PR, save your completed description as a UTF-8 Markdown file and check it locally:
+
+```sh
+node scripts/contributing/pr_readiness.mjs --body-file "pr-description.md"
+```
+
+This uses the same declaration rules as CI without a GitHub event file. Exit code 0 means the required declarations are present; exit code 1 reports invalid declarations, a missing or unreadable file, or an invalid command. Edit the Markdown file and run the command again. This check does not replace your own review or prove the declarations are true.
+
 Reviewers check correctness, data boundaries, tests and usability. They do not judge authorship from writing style. See [REVIEWING.md](docs/REVIEWING.md) for finding severity, handling disagreements, and merge responsibilities. `Swarneil1905` is the current maintainer; an AI review is not a second human reviewer.
 
 ## Report a problem without writing code

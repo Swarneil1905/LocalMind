@@ -1,5 +1,8 @@
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, closeSync, fstatSync, openSync, readFileSync, readSync, statSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+
+const MAX_BODY_LENGTH = 65_536;
+const BODY_LIMIT_ERROR = "Fill in the PR template with a body of at most 65,536 characters.";
 
 // This validates declarations, not their truth or the safety of a change.
 export function sections(body) {
@@ -37,8 +40,8 @@ export function checkReadiness(event) {
   if (pr.user?.type === "Bot" && ["dependabot[bot]", "renovate[bot]"].includes(pr.user.login)) {
     return { skipped: "Dependency bot: a maintainer reviews scope, tests and provenance.", errors: [] };
   }
-  if (typeof pr.body !== "string" || pr.body.length > 65_536) {
-    return { errors: ["Fill in the PR template with a body of at most 65,536 characters."] };
+  if (typeof pr.body !== "string" || pr.body.length > MAX_BODY_LENGTH) {
+    return { errors: [BODY_LIMIT_ERROR] };
   }
   let parts;
   try { parts = sections(pr.body); }
@@ -66,14 +69,49 @@ export function checkReadiness(event) {
   return { errors };
 }
 
-export function summary(result) {
+export function summary(result, local = false) {
   if (result.skipped) return `## PR readiness\n\n${result.skipped}\n`;
   return "## PR readiness\n\n" + (result.errors.length
-    ? result.errors.map(error => `- ${error}`).join("\n") + "\n\nEdit the PR description; this check runs again after an edit. See CONTRIBUTING.md.\n"
+    ? result.errors.map(error => `- ${error}`).join("\n") + (local
+      ? "\n\nEdit the PR description and run this command again. See CONTRIBUTING.md.\n"
+      : "\n\nEdit the PR description; this check runs again after an edit. See CONTRIBUTING.md.\n")
     : "Required declarations are present. This is not a code review, proof of AI-use disclosure, or approval to merge.\n");
 }
 
-export function main(env = process.env) {
+function checkBodyFile(path) {
+  // Limit bytes before decoding too. UTF-8 uses at most three bytes per
+  // UTF-16 code unit for valid text, which is what the CI length check counts.
+  const buffer = Buffer.alloc(3 * MAX_BODY_LENGTH + 1);
+  let fd;
+  try {
+    if (!statSync(path).isFile()) throw new Error("Not a regular file");
+    fd = openSync(path, "r");
+    if (!fstatSync(fd).isFile()) throw new Error("Not a regular file");
+    let offset = 0;
+    while (offset < buffer.length) {
+      const count = readSync(fd, buffer, offset, buffer.length - offset, null);
+      if (count === 0) break;
+      offset += count;
+    }
+    if (offset === buffer.length) return { errors: [BODY_LIMIT_ERROR] };
+    return checkReadiness({ pull_request: { body: buffer.toString("utf8", 0, offset) } });
+  } catch {
+    return { errors: ["Could not read the PR description file. Check that the path points to a readable regular file."] };
+  } finally {
+    if (fd !== undefined) closeSync(fd);
+  }
+}
+
+export function main(env = process.env, args = []) {
+  if (args.length) {
+    if (args.length !== 2 || args[0] !== "--body-file" || !args[1] || args[1].startsWith("-")) {
+      console.error("Usage: node scripts/contributing/pr_readiness.mjs --body-file <path>");
+      return 1;
+    }
+    const result = checkBodyFile(args[1]);
+    console.log(summary(result, true));
+    return result.errors.length ? 1 : 0;
+  }
   const result = checkReadiness(JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, "utf8")));
   const report = summary(result);
   console.log(report);
@@ -82,6 +120,6 @@ export function main(env = process.env) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  try { process.exitCode = main(); }
+  try { process.exitCode = main(process.env, process.argv.slice(2)); }
   catch { console.error("PR readiness could not read the event. Check the workflow configuration."); process.exitCode = 1; }
 }
