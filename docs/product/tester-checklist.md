@@ -1,8 +1,16 @@
-# Tester preparation checklist
+# LocalMind tester checklist
 
-Prepared on October 14, 2026. **Recruitment and independent native-platform access are not arranged. No invitations have been sent.** This checklist is the Day 1 deliverable; recruiting people and booking devices remain pending work.
+Check the [user guide](../USER_GUIDE.md) against the build you have. Features in source may be missing from an installer. The expectations below are checks to perform, not evidence of product support.
 
-Use the scenarios in [demo journeys](demo-journeys.md). The current text-chat and manual task screens can be observed. Source-change repair and voice are future targets and must not be presented to testers as finished capabilities.
+The original plan records no invitations, confirmed participants or independent hardware bookings. Leave those gaps open until someone confirms access. Solo testers can skip to [moderator preparation](#moderator-preparation).
+
+## Record one result per scenario
+
+Copy the row for each attempt. Use **Pass**, **Fail**, **Blocked** or **Not run**. Record the first unexpected step or missing prerequisite. Keep names, paths, keys, private chats and audio out of reports. Crop any identifying details from screenshots.
+
+| Scenario | Build or commit | OS version / architecture | Model and settings | Result | Sanitized observation |
+| --- | --- | --- | --- | --- | --- |
+| | | | | Not run | |
 
 ## Recruit three participants without recording personal identities here
 
@@ -10,7 +18,7 @@ Use the scenarios in [demo journeys](demo-journeys.md). The current text-chat an
 | --- | --- | --- | --- | --- |
 | T01 | A curious learner who uses chat tools occasionally | Understand an explanation and correct its context | Unarranged | Not booked |
 | T02 | Someone who organizes a small personal or work project | Find project/task controls and verify a saved result | Unarranged | Not booked |
-| T03 | Someone who prefers speaking or keyboard navigation | Assess text interaction now; voice when an implemented pilot is available | Unarranged | Not booked |
+| T03 | Someone who prefers speaking or keyboard navigation | Try keyboard navigation and, if eligible, the voice pilot | Unarranged | Not booked |
 
 These are recruitment targets, not claims about existing people. Store any contact details outside this repository in the user's chosen contact system. Record feedback here using the slot only. Do not ask for private messages, documents or account credentials.
 
@@ -29,8 +37,6 @@ One person may help with more than one platform; three usability participants do
 - [ ] Agree a session date and a way to receive the exact candidate installer.
 - [ ] Record the build/commit and checksum supplied to each tester.
 - [ ] Prepare an install/launch/quit check on a synthetic profile.
-- [ ] Later, arrange an upgrade test using a disposable 0.7.0 profile containing synthetic conversations and tasks.
-- [ ] Keep a platform unreleased if its required native acceptance evidence is unavailable.
 
 ## Invitation draft for Swarneil to send
 
@@ -47,8 +53,7 @@ This is a draft only. Agree recording and data retention separately before the s
 - [ ] Prepare **Demo Learning** with no tasks titled **Compare one boosting round**. This is a manual setup step until fixture tooling exists.
 - [ ] Use Web, Knowledge and Memory off for the controlled conversation baseline and no connected accounts. Record any deviation.
 - [ ] Check that the app launches and the local model responds. A readiness problem is a finding; do not conceal it by swapping in a different app.
-- [ ] Prepare a timer and the observation table below. Prefer written notes unless recording is explicitly agreed.
-- [ ] Explain which capabilities are currently available. Skip future-only journeys and mark them **Blocked: not implemented**.
+- [ ] Prepare a timer and a copy of the result table above. Prefer written notes unless recording is explicitly agreed.
 
 ## Ten-minute uncoached session for the current build
 
@@ -62,7 +67,7 @@ Give the participant the goal text below without naming button locations. Observ
 | 5:30–7:30 | Goal: “Using the app's task screens, save a task called Compare one boosting round in Demo Learning. Check that it was saved, then mark it done.” | Finding the right project, task creation, persisted visible result and status change. This is a manual-task baseline, not chat-to-task automation. |
 | 7:30–10:00 | Ask the feedback questions below. Let the participant finish explaining. | Confusion, usefulness, a specific repeat-use situation and the main obstacle. |
 
-If generation consumes a time window, record the elapsed time and incomplete task rather than rushing the participant or pretending completion. The observer may stop after 10 minutes; later troubleshooting is a separate session. The more detailed arithmetic and failure checks in the demo document belong in developer evaluation and do not have to fit this short user session.
+If generation consumes a time window, record the elapsed time and incomplete task rather than rushing the participant or pretending completion. The observer may stop after 10 minutes; later troubleshooting is a separate session. Run the local checks below separately.
 
 ### Feedback questions
 
@@ -74,46 +79,50 @@ If generation consumes a time window, record the elapsed time and incomplete tas
 
 Avoid asking only whether they “liked it.” Ask about a concrete workflow and preserve negative feedback. Three short sessions are formative evidence, not a market-demand or retention result.
 
-## Later sessions for the planned pilots
+## Local checks
 
-Do not add these to the current 10-minute session until the corresponding build has passed developer checks.
+Run these outside the timed session. Use an installed Ollama model in the disposable profile. Turn off cloud chat, Web, Knowledge, Memory and connected apps. Record missing controls as **Blocked**.
 
-| Pilot | Uncoached user goal | Required evidence before inviting a tester |
-| --- | --- | --- |
-| Reviewed project repair | “The workshop date changed. Find affected work, update the summary and briefing task, and leave the public note unchanged.” | Synthetic fixtures; safe staging; selective review; stale-preview rejection; interrupted-apply recovery. |
-| Voice-to-task | “Speak a task request, correct its transcript, save it, confirm it appears in Tasks, then stop the spoken response.” | Visible mic lifecycle; editable transcription; actual task receipt; duplicate protection; reliable Stop; accessible text fallback. |
+### Screenshot paste and drop
 
-Use the same 10-minute structure: 30 seconds of consent/readiness, up to 7 minutes on one pilot goal, then 2.5 minutes of feedback. If the pilot is unavailable or disabled, record that status instead of substituting a mockup and counting it as completion.
+Type “Check the blue square” in a new chat. Paste a screenshot of a blue square from a blank test canvas. Expect one image and the original draft. Preview the square, then remove it. Save the same screenshot as a PNG and drop it into the composer. Check again for one image and unchanged text. Record paste and drop separately.
 
-## Observation and outcome record
+With a text-only model, try Enter and the send button. Both should block the image request without switching providers. Remove the image and check that you can continue typing.
 
-For each task, classify the first attempt as **Unassisted completion**, **Assisted completion**, **Not completed**, or **Blocked by unavailable feature**. Do not count the last category as an attempted working-feature success. Record a technical failure separately from whether the participant found the controls.
+### Document preview
 
-| Field | Record |
-| --- | --- |
-| Participant slot / date / platform | Pending |
-| Build / commit / model digest / profile | Pending |
-| Journey and exact synthetic prompt/goal | Pending |
-| Initial availability and model warm/cold state | Pending |
-| Outcome for each task | Not run |
-| Start / first visible response / finish times | Pending |
-| Corrected deadline and timing constraints retained? | Not checked |
-| Task persisted and status changed? | Not checked |
-| Help requests / points of hesitation | Pending |
-| Error text and recovery attempted | Pending |
-| Useful result in the participant's own words | Pending |
-| Specific workflow they would repeat, or none | Pending |
-| Main reason they would not return | Pending |
-| Consent and reference for any retained recording | None recorded |
+Attach a two-page synthetic PDF with selectable text, “Orchid 17” on page one and “Cedar 42” on page two. Open the attachment. Check the extracted pages for both markers in order. Close the preview and verify the draft remains editable. Remove the attachment.
 
-Summarize counts as `unassisted / attempted available tasks`, with assisted and failed counts alongside. Report latency observations with their build, device and model; do not turn a few sessions into a general performance claim. Retain screenshots or recordings only under the agreed consent and retention terms, and keep personal data out of the repository.
+### Mini chat
 
-## Follow-up decisions
+Type “Draft 42” without sending. With the app focused, press **Ctrl/Cmd + Shift + M**. In mini chat, check the conversation and append “ ready”. Switch back with the same shortcut. Expect the same conversation and one unsent draft reading “Draft 42 ready”.
 
-- [ ] Group findings into answer quality, navigation/state clarity, correctness, responsiveness and recovery.
-- [ ] Save a reproducible synthetic example for each significant defect.
-- [ ] Prioritize data loss, false completion claims and blocked core workflows before cosmetic polish.
-- [ ] Add actual evidence to the appropriate backlog/gate item; do not mark recruitment complete until participants agree.
-- [ ] Re-test changed behavior on the final candidate build. Prior results do not establish that later binaries pass.
-- [ ] Keep the four strategic directions in scope review: consistent workspace and rehearsal are the first pilots; portable procedures and private coordination remain later research.
+### Edit a diagram
 
+1. Ask for a diagram connecting Seed to Plant. Choose **Open visual workspace** on the completed answer. If the model produces only prose, record that outcome and mark editing **Blocked**.
+2. Rename Plant to Sprout. Undo and redo the rename. Choose **Save revision**, close the panel and reopen the card.
+3. Expect Sprout in the latest version and Plant under **Compare with original**. Choose **Use in next message**. Check that the selected version enters the draft without sending. See [visual workspace](../visual-workspace.md).
+
+### Recover from an interruption
+
+Ask for a long numbered list. Stop generation while text is arriving. Check that chat remains usable and offers a retry. Retry the stopped turn and check whether a response starts. Record both attempts. If the model finishes first, mark the interruption check **Not run**.
+
+If a visual fails validation, check that the source remains available and the repair action prepares a draft without sending it. Without a failed visual, leave this check **Not run**. See [chat reliability](../CHAT_RELIABILITY.md).
+
+## Optional local voice pilot
+
+See the [voice guide](../voice.md). The pilot defaults to off and is absent from v0.7.1 installers. Only test recording on a Windows x64 source build with English input and CPU transcription. Leave Linux and both Mac targets **Not run** for voice. Record missing hardware or permissions as **Blocked**.
+
+1. With the pilot off, verify text chat works without microphone access. For the next steps, use a build launched with LOCALMIND_VOICE_PILOT=1 and local transcription installed. Setup may require a download.
+2. With consent, type “Draft”, select an input and choose **Start recording**. Say “green square” and choose **Finish recording**. Expect a transcript for review. Discard the recording and verify that “Draft” remains.
+3. Repeat, edit the transcript and choose **Add to message**. Check that it appends to the draft and waits for you to send. For optional playback, select an installed Windows voice, enable **Speak replies to voice messages** and send the synthetic message. Press Escape during playback and check that speech stops.
+
+Human microphone and playback checks and ten multi-turn sessions still need evidence. A ten-turn conversation counts as one session.
+
+## Optional cloud review
+
+Skip without an authorized test account and provider API key. **Sending can incur charges.** Follow [cloud chat](../cloud-chat.md) to enable a provider and select a model with no prior approval. Use a fresh chat. Keep Web and connected apps off.
+
+1. Enter “Repeat test 42” and initiate the first request. Before approving anything, inspect the destination, prepared messages and data categories. Cancel. Expect no generation and no saved approval.
+2. Try again. Expect another review. Stop here unless the tester has permission to spend API credit. For a permitted send, approve only the intended request and record whether a reply or provider error appears.
+3. Turn cloud chat off to revoke approvals and reselect the local model. Record only the sanitized outcome.
